@@ -4,9 +4,10 @@ import { Package, Users, History, Settings, HelpCircle, LogOut } from 'lucide-re
 interface SidebarProps {
   currentPage: string;
   onPageChange: (page: string) => void;
+  onLogout: () => void;
 }
 
-export default function Sidebar({ currentPage, onPageChange }: SidebarProps) {
+export default function Sidebar({ currentPage, onPageChange, onLogout }: SidebarProps) {
   const navItems = [
     { id: 'assets', label: 'Assets', icon: Package },
     { id: 'employees', label: 'Employees', icon: Users },
@@ -67,7 +68,7 @@ export default function Sidebar({ currentPage, onPageChange }: SidebarProps) {
           <span>Help &amp; Support</span>
         </button>
         <button
-          onClick={() => alert('Demonstration mode. Cannot logout.')}
+          onClick={onLogout}
           className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-red-400 hover:bg-red-500/10 hover:text-red-300 text-xs font-medium transition-all cursor-pointer"
         >
           <LogOut className="w-4 h-4 text-red-400" />

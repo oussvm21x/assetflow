@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Search, Bell, X } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Search, Bell, X, LogOut, ShieldCheck, ChevronDown } from 'lucide-react';
 import { Employee } from '../types';
 
 interface HeaderProps {
@@ -7,11 +7,14 @@ interface HeaderProps {
   onSearchChange: (val: string) => void;
   title: string;
   activeUser: Employee;
+  onLogout: () => void;
 }
 
-export default function Header({ searchTerm, onSearchChange, title, activeUser }: HeaderProps) {
+export default function Header({ searchTerm, onSearchChange, title, activeUser, onLogout }: HeaderProps) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [dismissedIds, setDismissedIds] = useState<number[]>([]);
+  const [showUserMenu, setShowUserMenu] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
 
   const allNotifications = [
     { id: 1, text: "Asset MAC-10293 warranty expires soon", type: "warning" },
@@ -19,6 +22,17 @@ export default function Header({ searchTerm, onSearchChange, title, activeUser }
   ];
 
   const mockNotifications = allNotifications.filter(n => !dismissedIds.includes(n.id));
+
+  // Close user menu on outside click
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setShowUserMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   return (
     <header className="fixed top-0 right-0 h-16 left-64 bg-white/2 backdrop-blur-md border-b border-white/5 flex items-center justify-between px-8 z-20 shadow-xs">
@@ -81,23 +95,71 @@ export default function Header({ searchTerm, onSearchChange, title, activeUser }
           )}
         </div>
 
-        {/* Technical Practitioner Profile Block */}
-        <div className="flex items-center gap-3 pl-2 border-l border-white/10">
-          <div className="text-right">
-            <p className="text-xs font-semibold text-white leading-none">{activeUser.name}</p>
-            <p className="text-[10px] text-slate-400 font-medium font-mono leading-none mt-1 uppercase tracking-wide">
-              {activeUser.department}
-            </p>
-          </div>
-          <div className="w-9 h-9 rounded-full border border-white/20 bg-slate-800 overflow-hidden flex items-center justify-center font-bold text-white text-xs shadow-xs">
-            {activeUser.avatarUrl ? (
-              <img src={activeUser.avatarUrl} alt={activeUser.name} className="w-full h-full object-cover" />
-            ) : (
-              activeUser.name.split(' ').map(token => token[0]).join('')
-            )}
-          </div>
+        {/* Admin Profile Block with Dropdown */}
+        <div className="relative" ref={userMenuRef}>
+          <button
+            onClick={() => setShowUserMenu(!showUserMenu)}
+            className="flex items-center gap-3 pl-2 border-l border-white/10 cursor-pointer hover:bg-white/5 rounded-r-xl pr-2 py-1.5 transition-all active:scale-[0.98]"
+          >
+            <div className="text-right">
+              <div className="flex items-center gap-1.5 justify-end">
+                <p className="text-xs font-semibold text-white leading-none">{activeUser.name}</p>
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-600/20 border border-indigo-500/20">
+                  <ShieldCheck className="w-2.5 h-2.5 text-indigo-400" />
+                  <span className="text-[8px] font-bold text-indigo-300 uppercase tracking-wider">Admin</span>
+                </span>
+              </div>
+              <p className="text-[10px] text-slate-400 font-medium font-mono leading-none mt-1 uppercase tracking-wide">
+                {activeUser.department}
+              </p>
+            </div>
+            <div className="w-9 h-9 rounded-full border border-white/20 bg-slate-800 overflow-hidden flex items-center justify-center font-bold text-white text-xs shadow-xs">
+              {activeUser.avatarUrl ? (
+                <img src={activeUser.avatarUrl} alt={activeUser.name} className="w-full h-full object-cover" />
+              ) : (
+                activeUser.name.split(' ').map(token => token[0]).join('')
+              )}
+            </div>
+            <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${showUserMenu ? 'rotate-180' : ''}`} />
+          </button>
+
+          {/* User Dropdown */}
+          {showUserMenu && (
+            <div className="absolute right-0 mt-2 w-64 bg-slate-900/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl z-40 animate-fade-in font-sans overflow-hidden">
+              {/* User Info */}
+              <div className="px-4 py-3 border-b border-white/10 bg-white/[0.03]">
+                <p className="text-xs font-semibold text-white">{activeUser.name}</p>
+                <p className="text-[10px] text-slate-400 mt-0.5">{activeUser.email}</p>
+                <div className="flex items-center gap-1.5 mt-2">
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    <span className="text-[8px] font-bold text-emerald-300 uppercase tracking-wider">Online</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/20">
+                    <ShieldCheck className="w-2.5 h-2.5 text-indigo-400" />
+                    <span className="text-[8px] font-bold text-indigo-300 uppercase tracking-wider">Administrator</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Logout Action */}
+              <div className="p-1.5">
+                <button
+                  onClick={() => {
+                    setShowUserMenu(false);
+                    onLogout();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-red-400 hover:bg-red-500/10 hover:text-red-300 text-xs font-medium transition-all cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </header>
   );
 }
+

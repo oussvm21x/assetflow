@@ -6,6 +6,7 @@ export interface Employee {
   avatarUrl?: string;
   location: string;
   status: 'Active' | 'Inactive';
+  role?: 'employee' | 'admin';
 }
 
 export type AssetCategory = 'Laptop' | 'Phone' | 'Monitor' | 'Tablet';

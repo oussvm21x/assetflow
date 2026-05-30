@@ -44,7 +44,8 @@ export const initialEmployees: Employee[] = [
     email: "david.chen@assetflow.corp",
     avatarUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuB7KqqRae1ipp-Omr5IeY0bkqwrbjqjREbRMGWbprR122Dz7ZlxXxkoxU7Y1cmr4TLj843MEdFUyEwSkZBDX5Irm9qDwUROHFJGZItdXgvLYHcp3JFs22aO5kHx9Zl3-6wf5rN-YRDyZrnzJuRQjODfnezW0gRKflsHpGouOim7_6WKQ1R6uXM_wsYtiQeZMU59E6NH91MEx_6TgLzBiIl7bzJYKE6RlyBXb8-HcQWCYAdTFio8Nn770ZUTl70nqvkWnhB91Yas1xc",
     location: "HQ - Building C (Floor 2)",
-    status: "Active"
+    status: "Active",
+    role: "admin"
   }
 ];
 

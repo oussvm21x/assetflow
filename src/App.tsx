@@ -6,11 +6,41 @@ import EmployeePage from './components/EmployeePage';
 import TimelineLogsPage from './components/TimelineLogsPage';
 import AssignmentModal from './components/AssignmentModal';
 import ReturnConfirmModal from './components/ReturnConfirmModal';
+import LoginPage from './components/LoginPage';
+import EmployeeFormModal from './components/EmployeeFormModal';
 
 import { Employee, Asset, Assignment, TimelineEvent } from './types';
 import { initialEmployees, initialAssets, initialAssignments, initialTimelineEvents } from './mockData';
 
 export default function App() {
+  // ─── AUTH STATE ───
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
+    return localStorage.getItem('assetflow_auth') === 'true';
+  });
+
+  const handleLogin = () => {
+    setIsLoggedIn(true);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('assetflow_auth');
+    localStorage.removeItem('assetflow_auth_time');
+    setIsLoggedIn(false);
+  };
+
+  // ─── If not logged in, show login page ───
+  if (!isLoggedIn) {
+    return <LoginPage onLogin={handleLogin} />;
+  }
+
+  // ─── MAIN APP (only renders when authenticated) ───
+  return <AuthenticatedApp onLogout={handleLogout} />;
+}
+
+// ═══════════════════════════════════════════════════════
+// Authenticated App Shell — only rendered after login
+// ═══════════════════════════════════════════════════════
+function AuthenticatedApp({ onLogout }: { onLogout: () => void }) {
   // Navigation active tab page
   const [currentPage, setCurrentPage] = useState<string>('assets');
 
@@ -40,7 +70,11 @@ export default function App() {
   const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
   const [targetReturnAssetId, setTargetReturnAssetId] = useState<string | null>(null);
 
-  // Technician Administrator (Logged in Identity representive)
+  // Employee Form Modal Controls
+  const [isEmployeeFormOpen, setIsEmployeeFormOpen] = useState(false);
+  const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
+
+  // Technician Administrator (Logged in Identity)
   const activeTechnician: Employee = {
     id: "EMP-TECH",
     name: "David Chen",
@@ -48,19 +82,20 @@ export default function App() {
     email: "david.chen@assetflow.corp",
     status: "Active",
     location: "Global IT Command Center (HQ)",
+    role: "admin",
     avatarUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuB7KqqRae1ipp-Omr5IeY0bkqwrbjqjREbRMGWbprR122Dz7ZlxXxkoxU7Y1cmr4TLj843MEdFUyEwSkZBDX5Irm9qDwUROHFJGZItdXgvLYHcp3JFs22aO5kHx9Zl3-6wf5rN-YRDyZrnzJuRQjODfnezW0gRKflsHpGouOim7_6WKQ1R6uXM_wsYtiQeZMU59E6NH91MEx_6TgLzBiIl7bzJYKE6RlyBXb8-HcQWCYAdTFio8Nn770ZUTl70nqvkWnhB91Yas1xc"
   };
 
+  // ═══════════════════════════════════════
+  // ASSET MUTATION HANDLERS
+  // ═══════════════════════════════════════
+
   // State mutation handler: RETURN ASSET
   const handleReturnAsset = (assetId: string, condition: string, note: string) => {
-    // Capture asset reference before state mutation
     const targetAsset = assets.find(a => a.id === assetId);
     const todayStr = new Date().toISOString().split('T')[0];
-
-    // Determine final status: Damaged items go to repair
     const finalStatus = condition === 'Damaged' ? 'In Repair' : 'Available';
 
-    // 1. Mark asset status
     setAssets(prev => prev.map(a => {
       if (a.id === assetId) {
         return { ...a, status: finalStatus };
@@ -68,7 +103,6 @@ export default function App() {
       return a;
     }));
 
-    // 2. Terminate the active assignment block with condition info
     setAssignments(prev => prev.map(asg => {
       if (asg.assetId === assetId && asg.returnDate === null) {
         return { ...asg, returnDate: todayStr, condition: condition };
@@ -76,7 +110,6 @@ export default function App() {
       return asg;
     }));
 
-    // 3. Inject new audit trail return event
     if (targetAsset) {
       const returnEvt: TimelineEvent = {
         id: `evt-return-${Date.now()}`,
@@ -93,33 +126,27 @@ export default function App() {
     }
   };
 
-  // Open the return confirmation modal
   const handleOpenReturnModal = (assetId: string) => {
     setTargetReturnAssetId(assetId);
     setIsReturnModalOpen(true);
   };
 
-  // State mutation handler: ASSIGN ASSET (Triggered with confirming values from the modal dialog)
-  const handleConfirmAssignment = (employeeId: string, checkoutDate: string, note: string) => {
-    if (!targetAssignAssetId) return;
-
-    // Capture references before state mutations
-    const targetAsset = assets.find(a => a.id === targetAssignAssetId);
+  // State mutation handler: ASSIGN ASSET
+  const handleConfirmAssignment = (employeeId: string, assetId: string, checkoutDate: string, note: string) => {
+    const targetAsset = assets.find(a => a.id === assetId);
     const assigneeEmployee = employees.find(e => e.id === employeeId);
 
-    // 1. Mark asset as Assigned
     setAssets(prev => prev.map(a => {
-      if (a.id === targetAssignAssetId) {
+      if (a.id === assetId) {
         return { ...a, status: 'Assigned' };
       }
       return a;
     }));
 
-    // 2. Insert new assignment record block
     const newAsg: Assignment = {
       id: `asg-new-${Date.now()}`,
       employeeId: employeeId,
-      assetId: targetAssignAssetId,
+      assetId: assetId,
       checkoutDate: checkoutDate,
       returnDate: null,
       note: note,
@@ -128,11 +155,10 @@ export default function App() {
     };
     setAssignments(prev => [...prev, newAsg]);
 
-    // 3. Register timeline audit trail node
     if (targetAsset && assigneeEmployee) {
       const checkoutEvt: TimelineEvent = {
         id: `evt-chk-${Date.now()}`,
-        assetId: targetAssignAssetId,
+        assetId: assetId,
         type: 'Checkout',
         timestamp: `${checkoutDate} - 09:30 AM`,
         title: `Asset assigned to ${assigneeEmployee.name}`,
@@ -143,7 +169,6 @@ export default function App() {
       setTimelineEvents(prev => [...prev, checkoutEvt]);
     }
 
-    // Done
     setIsAssignModalOpen(false);
     setTargetAssignAssetId(null);
     setTargetAssignEmployeeId(null);
@@ -158,7 +183,6 @@ export default function App() {
     };
     setAssets(prev => [...prev, freshAsset]);
 
-    // Seed its very first system timeline introduction event
     const introEvt: TimelineEvent = {
       id: `evt-intro-${Date.now()}`,
       assetId: freshId,
@@ -177,7 +201,48 @@ export default function App() {
     setIsAssignModalOpen(true);
   };
 
-  // Jump navigators for fluid interactivity
+  // ═══════════════════════════════════════
+  // EMPLOYEE CRUD HANDLERS
+  // ═══════════════════════════════════════
+
+  const handleAddEmployee = () => {
+    setEditingEmployee(null);
+    setIsEmployeeFormOpen(true);
+  };
+
+  const handleEditEmployee = (employee: Employee) => {
+    setEditingEmployee(employee);
+    setIsEmployeeFormOpen(true);
+  };
+
+  const handleDeleteEmployee = (employeeId: string) => {
+    setEmployees(prev => prev.filter(e => e.id !== employeeId));
+  };
+
+  const handleSaveEmployee = (employeeData: Omit<Employee, 'id'> & { id?: string }) => {
+    if (employeeData.id) {
+      // EDIT existing
+      setEmployees(prev => prev.map(e => {
+        if (e.id === employeeData.id) {
+          return { ...e, ...employeeData } as Employee;
+        }
+        return e;
+      }));
+    } else {
+      // ADD new
+      const newId = `EMP-${String(200 + employees.length).padStart(3, '0')}`;
+      const newEmployee: Employee = {
+        ...employeeData,
+        id: newId,
+      } as Employee;
+      setEmployees(prev => [...prev, newEmployee]);
+    }
+  };
+
+  // ═══════════════════════════════════════
+  // NAVIGATION
+  // ═══════════════════════════════════════
+
   const transitionToEmployeeRecord = (empId: string) => {
     setTargetEmployeeId(empId);
     setCurrentPage('employees');
@@ -188,8 +253,11 @@ export default function App() {
     setCurrentPage('logs');
   };
 
-  // Get active asset for assignment modal
+  // Get active asset for assignment modal (null when opened from Employee page for device selection)
   const selectedAssignAsset = assets.find(a => a.id === targetAssignAssetId) || null;
+
+  // All available assets for the device picker in the assignment modal
+  const availableAssetsForPicker = assets.filter(a => a.status === 'Available');
 
   // Render context selector page
   const renderSelectedPage = () => {
@@ -204,15 +272,19 @@ export default function App() {
             onSelectAsset={transitionToAssetTimeline}
             initialSelectedEmpId={targetEmployeeId}
             onOpenAssignModalForEmployee={(empId) => {
-              // Find an available asset to map assignation flow directly or suggest through sidebar
-              const firstAvailable = assets.find(a => a.status === 'Available');
-              if (firstAvailable) {
+              // Open assignment modal with employee pre-selected; let user pick the device
+              const hasAvailable = assets.some(a => a.status === 'Available');
+              if (hasAvailable) {
                 setTargetAssignEmployeeId(empId);
-                handleOpenAssignModal(firstAvailable.id);
+                setTargetAssignAssetId(null); // No pre-selected asset — user picks in modal
+                setIsAssignModalOpen(true);
               } else {
                 alert('No hardware currently available in primary storage cache. Register a new asset first.');
               }
             }}
+            onAddEmployee={handleAddEmployee}
+            onEditEmployee={handleEditEmployee}
+            onDeleteEmployee={handleDeleteEmployee}
           />
         );
       case 'logs':
@@ -266,9 +338,10 @@ export default function App() {
         onPageChange={(page) => {
           setCurrentPage(page);
           if (page !== 'logs') {
-            setHighlightedAssetId(null); // Reset deep link if switched away manually
+            setHighlightedAssetId(null);
           }
         }}
+        onLogout={onLogout}
       />
 
       {/* 2. MAIN LAYOUT SHELF CONTENT */}
@@ -279,13 +352,13 @@ export default function App() {
           searchTerm={globalSearch}
           onSearchChange={(value) => {
             setGlobalSearch(value);
-            // If user searches Globally from any page, route back to Dashboard lists where they see results instantly!
             if (value && currentPage !== 'assets') {
               setCurrentPage('assets');
             }
           }}
           title={getPageTitle()}
           activeUser={activeTechnician}
+          onLogout={onLogout}
         />
 
         {/* PAGE DOCK CANVAS AREA */}
@@ -298,6 +371,7 @@ export default function App() {
       <AssignmentModal
         isOpen={isAssignModalOpen}
         asset={selectedAssignAsset}
+        availableAssets={availableAssetsForPicker}
         employees={employees}
         initialEmployeeId={targetAssignEmployeeId}
         onClose={() => {
@@ -323,6 +397,17 @@ export default function App() {
           setIsReturnModalOpen(false);
           setTargetReturnAssetId(null);
         }}
+      />
+
+      {/* 5. EMPLOYEE ADD/EDIT FORM MODAL */}
+      <EmployeeFormModal
+        isOpen={isEmployeeFormOpen}
+        employee={editingEmployee}
+        onClose={() => {
+          setIsEmployeeFormOpen(false);
+          setEditingEmployee(null);
+        }}
+        onSave={handleSaveEmployee}
       />
     </div>
   );
