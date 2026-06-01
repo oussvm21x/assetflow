@@ -1,11 +1,14 @@
 ﻿using backend.DTOs;
 using backend.Interfaces;
 using backend.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace backend.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class AssignmentsController(IAssignmentService assignmentService) : ControllerBase
@@ -34,11 +37,16 @@ namespace backend.Controllers
             return Ok(history);
         }
 
+        
         [HttpPost]
         public async Task<IActionResult> Checkout([FromBody] CheckoutAssetDto request)
         {
             try
             {
+                // ADDED: Extract who is making the checkout request
+                var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                Console.WriteLine($"\n---> CHECKOUT ACTION LOGGED BY ADMIN ID: {actorId}\n");
+
                 var assignment = await assignmentService.CheckoutAsync(request);
                 return Created($"/api/assignments/{assignment.Id}", assignment);
             }
@@ -48,10 +56,10 @@ namespace backend.Controllers
             }
             catch (InvalidOperationException ex)
             {
-                // Returns a clean 400 Bad Request to React if the asset is already taken
                 return BadRequest(new { message = ex.Message });
             }
         }
+
 
         [HttpPost("{id}/return")]
         public async Task<IActionResult> ReturnAsset(string id, [FromBody] ReturnAssetDto request)

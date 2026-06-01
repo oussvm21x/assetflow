@@ -21,6 +21,8 @@ namespace backend.Models
 
         public ICollection<Assignment> Assignments { get; private set; } = new List<Assignment>();
 
+
+        public string? PasswordHash { get; private set; }
         protected Employee() { }
 
         public Employee(string name, string email, string department, string location, string? avatarUrl = null)
@@ -60,7 +62,21 @@ namespace backend.Models
             Role = EmployeeRole.admin;
         }
 
+        public void SetPassword(string hashedPassword)
+        {
+            // Block regular employees from getting a password
+            if (Role != EmployeeRole.admin)
+            {
+                throw new InvalidOperationException("Only administrators can be assigned a password.");
+            }
 
+            if (string.IsNullOrWhiteSpace(hashedPassword))
+            {
+                throw new ArgumentException("Password hash cannot be empty.");
+            }
+
+            PasswordHash = hashedPassword;
+        }
 
 
     }
