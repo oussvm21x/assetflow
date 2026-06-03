@@ -1,4 +1,4 @@
-﻿using backend.Interfaces;
+using backend.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -21,8 +21,7 @@ namespace backend.Controllers
         [HttpGet("timeline")]
         public async Task<IActionResult> GetGlobalTimeline()
         {
-            // You can add this method to your ITimelineService later if you want the global feed
-            return Ok(new { message = "Global timeline coming soon!" });
+            return Ok(new List<backend.Models.TimelineEvent>());
         }
     }
 }

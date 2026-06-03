@@ -1,4 +1,4 @@
-﻿using backend.Data;
+using backend.Data;
 using backend.DTOs;
 using backend.Enums;
 using backend.Interfaces;
@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services
 {
-    public class AssetsService(AppDbContext context) : IAssetsService
+    public class AssetsService(AppDbContext context, ITimelineService timelineService) : IAssetsService
     {
         public async Task<Asset> CreateAssetAsync(CreatAssetsDto dto)
         {
@@ -80,6 +80,29 @@ namespace backend.Services
             // 3. Save to the database
             await context.SaveChangesAsync();
 
+            return asset;
+        }
+
+        public async Task<Asset?> CompleteRepairAsync(string id)
+        {
+            var asset = await context.Assets.FindAsync(id);
+            if (asset == null)
+            {
+                return null;
+            }
+
+            asset.CompleteRepair();
+
+            await timelineService.LogEventAsync(new LogEventRequest
+            {
+                AssetId = id,
+                EventType = TimelineEventType.Repair, // Or another relevant type if you prefer
+                Title = "Repair Completed",
+                Target = "Hardware Lab", // Or however it was handled
+                Notes = "Asset has been repaired and is now available for assignment."
+            });
+
+            await context.SaveChangesAsync();
             return asset;
         }
     }

@@ -8,6 +8,7 @@ interface DashboardPageProps {
   assignments: Assignment[];
   onOpenAssignModal: (assetId: string) => void;
   onReturnAsset: (assetId: string) => void;
+  onCompleteRepair: (assetId: string) => void;
   onSelectEmployee: (employeeId: string) => void;
   onSelectAsset: (assetId: string) => void;
   onAddNewAsset: (newAsset: Omit<Asset, 'id'>) => void;
@@ -20,13 +21,14 @@ export default function DashboardPage({
   assignments,
   onOpenAssignModal,
   onReturnAsset,
+  onCompleteRepair,
   onSelectEmployee,
   onSelectAsset,
   onAddNewAsset,
   globalSearch
 }: DashboardPageProps) {
   const [filterSearch, setFilterSearch] = useState('');
-  const [filterStatus, setFilterStatus] = useState<'' | 'Available' | 'Assigned' | 'In Repair'>('');
+  const [filterStatus, setFilterStatus] = useState<'' | 'Available' | 'Assigned' | 'InRepair'>('');
 
   // Sync the header's global search into the local filter
   useEffect(() => {
@@ -55,7 +57,7 @@ export default function DashboardPage({
   ).length;
   
   const inRepairDevicesNum = assets.filter(
-    (a) => a.status === 'In Repair'
+    (a) => a.status === 'InRepair'
   ).length;
 
   // Filtered Assets
@@ -152,7 +154,7 @@ export default function DashboardPage({
             <option value="">All Statuses</option>
             <option value="Available">Available</option>
             <option value="Assigned">Assigned</option>
-            <option value="In Repair">In Repair</option>
+            <option value="InRepair">In Repair</option>
           </select>
 
           <button
@@ -228,7 +230,7 @@ export default function DashboardPage({
                             Assigned
                           </span>
                         )}
-                        {asset.status === 'In Repair' && (
+                        {asset.status === 'InRepair' && (
                           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-400 mr-1.5" />
                             In Repair
@@ -284,7 +286,7 @@ export default function DashboardPage({
                             </button>
                           ) : (
                             <button
-                              onClick={() => onReturnAsset(asset.id)} // Will toggle repair -> available
+                              onClick={() => onCompleteRepair(asset.id)}
                               className="px-2.5 py-1 text-[11px] font-semibold bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 rounded-lg transition-colors cursor-pointer active:scale-95 border border-amber-500/20"
                             >
                               Complete Repair

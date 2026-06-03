@@ -373,10 +373,10 @@ export default function EmployeePage({
                           <p className="text-[10.5px] text-slate-400 mt-1 flex items-center gap-1 leading-none font-sans">
                             Used {calculateDaysBetween(asg.checkoutDate, asg.returnDate)} days, return check on {asg.returnDate}
                           </p>
-                          {asg.note && (
-                            <p className="text-[10px] text-slate-500 italic mt-1 font-sans">
-                              "{asg.note}"
-                            </p>
+                          {asg.notes && (
+                            <div className="mt-2.5 p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300 italic">
+                              "{asg.notes}"
+                            </div>
                           )}
                         </div>
                       </div>

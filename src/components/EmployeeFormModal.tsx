@@ -44,6 +44,7 @@ export default function EmployeeFormModal({
   const [email, setEmail] = useState('');
   const [location, setLocation] = useState('San Francisco HQ');
   const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
+  const [role, setRole] = useState<'employee' | 'admin'>('employee');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Populate form when editing
@@ -54,12 +55,14 @@ export default function EmployeeFormModal({
       setEmail(employee.email);
       setLocation(employee.location);
       setStatus(employee.status);
+      setRole(employee.role || 'employee');
     } else {
       setName('');
       setDepartment('Engineering');
       setEmail('');
       setLocation('San Francisco HQ');
       setStatus('Active');
+      setRole('employee');
     }
     setErrors({});
   }, [employee, isOpen]);
@@ -97,7 +100,7 @@ export default function EmployeeFormModal({
       location,
       status,
       avatarUrl: isEditMode && employee ? employee.avatarUrl : '',
-      role: isEditMode && employee?.role ? employee.role : ('employee' as const),
+      role: role,
     };
 
     onSave(employeeData);
@@ -222,40 +225,60 @@ export default function EmployeeFormModal({
             </div>
           </div>
 
-          {/* Status Toggle */}
-          <div className="space-y-1.5">
-            <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wide font-mono">
-              Employment Status
-            </label>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setStatus('Active')}
-                className={`flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
-                  status === 'Active'
-                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25 shadow-sm'
-                    : 'bg-white/5 text-slate-400 border-white/10 hover:bg-white/10'
-                }`}
-              >
-                <span className="flex items-center justify-center gap-1.5">
-                  <span className={`w-1.5 h-1.5 rounded-full ${status === 'Active' ? 'bg-emerald-400' : 'bg-slate-500'}`} />
-                  Active
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatus('Inactive')}
-                className={`flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
-                  status === 'Inactive'
-                    ? 'bg-red-500/15 text-red-300 border-red-500/25 shadow-sm'
-                    : 'bg-white/5 text-slate-400 border-white/10 hover:bg-white/10'
-                }`}
-              >
-                <span className="flex items-center justify-center gap-1.5">
-                  <span className={`w-1.5 h-1.5 rounded-full ${status === 'Inactive' ? 'bg-red-400' : 'bg-slate-500'}`} />
-                  Inactive
-                </span>
-              </button>
+          {/* Status & Role Toggle */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wide font-mono">
+                Employment Status
+              </label>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setStatus('Active')}
+                  className={`flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
+                    status === 'Active'
+                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25 shadow-sm'
+                      : 'bg-white/5 text-slate-400 border-white/10 hover:bg-white/10'
+                  }`}
+                >
+                  <span className="flex items-center justify-center gap-1.5">
+                    <span className={`w-1.5 h-1.5 rounded-full ${status === 'Active' ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                    Active
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStatus('Inactive')}
+                  className={`flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
+                    status === 'Inactive'
+                      ? 'bg-red-500/15 text-red-300 border-red-500/25 shadow-sm'
+                      : 'bg-white/5 text-slate-400 border-white/10 hover:bg-white/10'
+                  }`}
+                >
+                  <span className="flex items-center justify-center gap-1.5">
+                    <span className={`w-1.5 h-1.5 rounded-full ${status === 'Inactive' ? 'bg-red-400' : 'bg-slate-500'}`} />
+                    Inactive
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="emp-role" className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wide font-mono">
+                System Role
+              </label>
+              <div className="relative">
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <select
+                  id="emp-role"
+                  className="w-full pl-10 pr-3 py-2.5 text-xs bg-[#1e293b]/50 border border-white/10 rounded-xl text-white focus:outline-none focus:border-indigo-500 cursor-pointer transition-all appearance-none"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value as 'employee' | 'admin')}
+                >
+                  <option value="employee" className="bg-slate-950 text-white">Employee</option>
+                  <option value="admin" className="bg-slate-950 text-white">Administrator</option>
+                </select>
+              </div>
             </div>
           </div>
 

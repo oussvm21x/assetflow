@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Lock, User, Eye, EyeOff, ShieldCheck, AlertCircle } from 'lucide-react';
+import { api } from '../api';
 
 interface LoginPageProps {
   onLogin: () => void;
@@ -17,7 +18,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
   const [shakeKey, setShakeKey] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -29,18 +30,23 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
 
     setIsLoading(true);
 
-    // Simulate network delay for realistic feel
-    setTimeout(() => {
-      if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
+    try {
+      const response = await api.login({ email: username, password });
+      if (response.token) {
         localStorage.setItem('assetflow_auth', 'true');
+        localStorage.setItem('assetflow_auth_token', response.token);
         localStorage.setItem('assetflow_auth_time', new Date().toISOString());
         onLogin();
       } else {
-        setError('Invalid credentials. Please check your username and password.');
+        setError('Invalid response from server.');
         setShakeKey(prev => prev + 1);
-        setIsLoading(false);
       }
-    }, 600);
+    } catch (err: any) {
+      setError(err.message || 'Invalid credentials. Please check your username and password.');
+      setShakeKey(prev => prev + 1);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

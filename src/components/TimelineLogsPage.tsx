@@ -69,12 +69,12 @@ export default function TimelineLogsPage({
       dynamicEvents.push({
         id: `asg-out-${asg.id}`,
         assetId: activeAsset.id,
-        type: 'Checkout',
+        eventType: 'Checkout',
         timestamp: `${asg.checkoutDate} - 09:00 AM`,
         title: `Asset assigned to ${empName}`,
         actor: asg.handledBy || 'IT Admin',
-        targetName: empName,
-        note: asg.note || 'Deployed under default hardware release rules.'
+        target: empName,
+        notes: asg.notes || 'Deployed under default hardware release rules.'
       });
 
       // If already returned, insertion of Return Event
@@ -82,11 +82,11 @@ export default function TimelineLogsPage({
         dynamicEvents.push({
           id: `asg-ret-${asg.id}`,
           assetId: activeAsset.id,
-          type: 'Return',
+          eventType: 'Return',
           timestamp: `${asg.returnDate} - 04:30 PM`,
           title: `Returned to IT inventory by ${empName}`,
           actor: 'System Registrar',
-          note: 'Regular checkout duration completed.'
+          notes: 'Regular checkout duration completed.'
         });
       }
     });
@@ -97,7 +97,7 @@ export default function TimelineLogsPage({
     // De-duplicate using custom computed unique keys
     const uniqueMap = new Map<string, TimelineEvent>();
     combined.forEach((item) => {
-      const uniqueKey = `${item.type}-${item.timestamp}-${item.title}`;
+      const uniqueKey = `${item.eventType}-${item.timestamp}-${item.title}`;
       uniqueMap.set(uniqueKey, item);
     });
 
@@ -257,10 +257,10 @@ export default function TimelineLogsPage({
                 Assigned
               </span>
             )}
-            {activeAsset.status === 'In Repair' && (
-              <span className="inline-flex items-center px-3 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/20">
+            {activeAsset.status === 'InRepair' && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400 mr-1.5" />
-                Under Diagnosis
+                In Repair
               </span>
             )}
           </div>
@@ -284,9 +284,9 @@ export default function TimelineLogsPage({
             <div className="absolute left-[19px] top-0 bottom-4 w-[2px] bg-gradient-to-b from-indigo-500/20 via-white/5 to-emerald-500/20 rounded-full" />
 
             {compiledTimeline.map((evt) => {
-              const isCheckout = evt.type === 'Checkout';
-              const isReturn = evt.type === 'Return';
-              const isRepair = evt.type === 'Repair';
+              const isCheckout = evt.eventType === 'Checkout';
+              const isReturn = evt.eventType === 'Return';
+              const isRepair = evt.eventType === 'Repair';
 
               return (
                 <div key={evt.id} className="relative group/time flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -312,11 +312,11 @@ export default function TimelineLogsPage({
                     <p className="text-[10px] text-slate-400 font-semibold font-mono uppercase tracking-wide flex items-center gap-2">
                       <span>TIMESTAMP: {evt.timestamp}</span>
                       <span className="text-white/15">•</span>
-                      <span>BY: {evt.actor}</span>
+                      <span>BY: {evt.actor || 'System'}</span>
                     </p>
-                    {evt.note && (
+                    {evt.notes && (
                       <p className="text-xs text-slate-300 italic bg-white/5 p-3 rounded-lg border border-white/5 mt-2 max-w-2xl font-sans leading-relaxed">
-                        "{evt.note}"
+                        "{evt.notes}"
                       </p>
                     )}
                   </div>
@@ -333,7 +333,7 @@ export default function TimelineLogsPage({
                       <span className={`w-1.5 h-1.5 rounded-full ${
                         isCheckout ? 'bg-indigo-400' : isReturn ? 'bg-emerald-400' : 'bg-amber-400'
                       }`} />
-                      {evt.type}
+                      {evt.eventType}
                     </span>
                   </div>
 

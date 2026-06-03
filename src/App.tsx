@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import DashboardPage from './components/DashboardPage';
@@ -10,7 +10,7 @@ import LoginPage from './components/LoginPage';
 import EmployeeFormModal from './components/EmployeeFormModal';
 
 import { Employee, Asset, Assignment, TimelineEvent } from './types';
-import { initialEmployees, initialAssets, initialAssignments, initialTimelineEvents } from './mockData';
+import { api } from './api';
 
 export default function App() {
   // ─── AUTH STATE ───
@@ -48,12 +48,32 @@ function AuthenticatedApp({ onLogout }: { onLogout: () => void }) {
   const [globalSearch, setGlobalSearch] = useState<string>('');
 
   // Primary mock databases
-  const [employees, setEmployees] = useState<Employee[]>(initialEmployees);
-  const [assets, setAssets] = useState<Asset[]>(initialAssets);
-  const [assignments, setAssignments] = useState<Assignment[]>(initialAssignments);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
 
   // Audit Timeline Database
-  const [timelineEvents, setTimelineEvents] = useState<TimelineEvent[]>(initialTimelineEvents);
+  const [timelineEvents, setTimelineEvents] = useState<TimelineEvent[]>([]);
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const [empData, assetData, asgData, evtData] = await Promise.all([
+          api.getEmployees(),
+          api.getAssets(),
+          api.getAssignments(),
+          api.getTimeline()
+        ]);
+        setEmployees(empData);
+        setAssets(assetData);
+        setAssignments(asgData);
+        setTimelineEvents(evtData);
+      } catch (err) {
+        console.error("Failed to load initial data", err);
+      }
+    };
+    loadData();
+  }, []);
 
   // Deep Link States for connecting pages instantly
   const [highlightedAssetId, setHighlightedAssetId] = useState<string | null>(null);
@@ -91,38 +111,42 @@ function AuthenticatedApp({ onLogout }: { onLogout: () => void }) {
   // ═══════════════════════════════════════
 
   // State mutation handler: RETURN ASSET
-  const handleReturnAsset = (assetId: string, condition: string, note: string) => {
+  const handleReturnAsset = async (assetId: string, condition: string, note: string) => {
     const targetAsset = assets.find(a => a.id === assetId);
-    const todayStr = new Date().toISOString().split('T')[0];
-    const finalStatus = condition === 'Damaged' ? 'In Repair' : 'Available';
+    const assignmentToReturn = assignments.find(a => a.assetId === assetId && !a.returnDate);
+    
+    if (!assignmentToReturn) {
+        console.error("No active assignment found for asset", assetId);
+        return;
+    }
 
-    setAssets(prev => prev.map(a => {
-      if (a.id === assetId) {
-        return { ...a, status: finalStatus };
-      }
-      return a;
-    }));
+    try {
+      const todayStr = new Date().toISOString().split('T')[0];
+      await api.returnAsset(assignmentToReturn.id, todayStr, condition, note);
+      
+      const finalStatus = condition === 'Damaged' ? 'InRepair' : 'Available';
+      
+      setAssets(prev => prev.map(a => {
+        if (a.id === assetId) return { ...a, status: finalStatus };
+        return a;
+      }));
 
-    setAssignments(prev => prev.map(asg => {
-      if (asg.assetId === assetId && asg.returnDate === null) {
-        return { ...asg, returnDate: todayStr, condition: condition };
-      }
-      return asg;
-    }));
+      setAssignments(prev => prev.map(asg => {
+        if (asg.id === assignmentToReturn.id) {
+          return { ...asg, returnDate: todayStr, condition: condition };
+        }
+        return asg;
+      }));
 
-    if (targetAsset) {
-      const returnEvt: TimelineEvent = {
-        id: `evt-return-${Date.now()}`,
-        assetId: assetId,
-        type: condition === 'Damaged' ? 'Repair' : 'Return',
-        timestamp: `${todayStr} - 03:00 PM`,
-        title: condition === 'Damaged'
-          ? `Returned damaged — routed to repair queue`
-          : `Returned to IT inventory (${condition})`,
-        actor: activeTechnician.name,
-        note: note || `Hardware return completed. Condition: ${condition}. Status set to ${finalStatus}.`
-      };
-      setTimelineEvents(prev => [...prev, returnEvt]);
+      // Refetch timeline to get the new event
+      const newEvts = await api.getTimeline(assetId);
+      setTimelineEvents(prev => {
+        const existingMap = new Map(prev.map(e => [e.id, e]));
+        newEvts.forEach(e => existingMap.set(e.id, e));
+        return Array.from(existingMap.values());
+      });
+    } catch (err) {
+      console.error("Failed to return asset", err);
     }
   };
 
@@ -131,68 +155,66 @@ function AuthenticatedApp({ onLogout }: { onLogout: () => void }) {
     setIsReturnModalOpen(true);
   };
 
-  // State mutation handler: ASSIGN ASSET
-  const handleConfirmAssignment = (employeeId: string, assetId: string, checkoutDate: string, note: string) => {
-    const targetAsset = assets.find(a => a.id === assetId);
-    const assigneeEmployee = employees.find(e => e.id === employeeId);
+  const handleCompleteRepair = async (assetId: string) => {
+    try {
+      await api.completeRepair(assetId);
+      
+      setAssets(prev => prev.map(a => {
+        if (a.id === assetId) return { ...a, status: 'Available' };
+        return a;
+      }));
 
-    setAssets(prev => prev.map(a => {
-      if (a.id === assetId) {
-        return { ...a, status: 'Assigned' };
-      }
-      return a;
-    }));
-
-    const newAsg: Assignment = {
-      id: `asg-new-${Date.now()}`,
-      employeeId: employeeId,
-      assetId: assetId,
-      checkoutDate: checkoutDate,
-      returnDate: null,
-      note: note,
-      condition: "Excellent",
-      handledBy: activeTechnician.name
-    };
-    setAssignments(prev => [...prev, newAsg]);
-
-    if (targetAsset && assigneeEmployee) {
-      const checkoutEvt: TimelineEvent = {
-        id: `evt-chk-${Date.now()}`,
-        assetId: assetId,
-        type: 'Checkout',
-        timestamp: `${checkoutDate} - 09:30 AM`,
-        title: `Asset assigned to ${assigneeEmployee.name}`,
-        actor: activeTechnician.name,
-        targetName: assigneeEmployee.name,
-        note: note
-      };
-      setTimelineEvents(prev => [...prev, checkoutEvt]);
+      // Refetch timeline to get the new event
+      const newEvts = await api.getTimeline(assetId);
+      setTimelineEvents(prev => {
+        const existingMap = new Map(prev.map(e => [e.id, e]));
+        newEvts.forEach(e => existingMap.set(e.id, e));
+        return Array.from(existingMap.values());
+      });
+    } catch (error) {
+      console.error("Failed to complete repair", error);
     }
+  };
 
-    setIsAssignModalOpen(false);
-    setTargetAssignAssetId(null);
-    setTargetAssignEmployeeId(null);
+  // State mutation handler: ASSIGN ASSET
+  const handleConfirmAssignment = async (employeeId: string, assetId: string, checkoutDate: string, note: string) => {
+    try {
+      const newAsg = await api.checkoutAsset(employeeId, assetId, checkoutDate, "Excellent", note);
+      
+      setAssets(prev => prev.map(a => {
+        if (a.id === assetId) return { ...a, status: 'Assigned' };
+        return a;
+      }));
+
+      setAssignments(prev => [...prev, newAsg]);
+
+      // Refetch timeline
+      const newEvts = await api.getTimeline(assetId);
+      setTimelineEvents(prev => {
+        const existingMap = new Map(prev.map(e => [e.id, e]));
+        newEvts.forEach(e => existingMap.set(e.id, e));
+        return Array.from(existingMap.values());
+      });
+
+      setIsAssignModalOpen(false);
+      setTargetAssignAssetId(null);
+      setTargetAssignEmployeeId(null);
+    } catch (err) {
+      console.error("Failed to assign asset", err);
+    }
   };
 
   // State mutation handler: ADD NEW INDEPENDENT ASSET
-  const handleAddNewAsset = (newAssetSpecs: Omit<Asset, 'id'>) => {
-    const freshId = `AST-${String(assets.length + 1).padStart(3, '0')}`;
-    const freshAsset: Asset = {
-      ...newAssetSpecs,
-      id: freshId
-    };
-    setAssets(prev => [...prev, freshAsset]);
-
-    const introEvt: TimelineEvent = {
-      id: `evt-intro-${Date.now()}`,
-      assetId: freshId,
-      type: 'Return',
-      timestamp: `${newAssetSpecs.purchaseDate} - 08:00 AM`,
-      title: `Asset registered in database`,
-      actor: activeTechnician.name,
-      note: `Hardware acquired from vendor "${newAssetSpecs.vendor || 'Authorized Supplier'}". Initial deployment configuration pending.`
-    };
-    setTimelineEvents(prev => [...prev, introEvt]);
+  const handleAddNewAsset = async (newAssetSpecs: Omit<Asset, 'id'>) => {
+    try {
+      const freshAsset = await api.createAsset(newAssetSpecs);
+      setAssets(prev => [...prev, freshAsset]);
+      
+      const newEvts = await api.getTimeline(freshAsset.id);
+      setTimelineEvents(prev => [...prev, ...newEvts]);
+    } catch (err) {
+      console.error("Failed to create asset", err);
+    }
   };
 
   // Open modal config
@@ -215,27 +237,33 @@ function AuthenticatedApp({ onLogout }: { onLogout: () => void }) {
     setIsEmployeeFormOpen(true);
   };
 
-  const handleDeleteEmployee = (employeeId: string) => {
-    setEmployees(prev => prev.filter(e => e.id !== employeeId));
+  const handleDeleteEmployee = async (employeeId: string) => {
+    try {
+      await api.deleteEmployee(employeeId);
+      setEmployees(prev => prev.filter(e => e.id !== employeeId));
+    } catch (err) {
+      console.error("Failed to delete employee", err);
+    }
   };
 
-  const handleSaveEmployee = (employeeData: Omit<Employee, 'id'> & { id?: string }) => {
-    if (employeeData.id) {
-      // EDIT existing
-      setEmployees(prev => prev.map(e => {
-        if (e.id === employeeData.id) {
-          return { ...e, ...employeeData } as Employee;
-        }
-        return e;
-      }));
-    } else {
-      // ADD new
-      const newId = `EMP-${String(200 + employees.length).padStart(3, '0')}`;
-      const newEmployee: Employee = {
-        ...employeeData,
-        id: newId,
-      } as Employee;
-      setEmployees(prev => [...prev, newEmployee]);
+  const handleSaveEmployee = async (employeeData: Omit<Employee, 'id'> & { id?: string }) => {
+    try {
+      if (employeeData.id) {
+        // EDIT existing
+        const updated = await api.updateEmployee(employeeData.id, employeeData);
+        setEmployees(prev => prev.map(e => {
+          if (e.id === employeeData.id) {
+            return updated;
+          }
+          return e;
+        }));
+      } else {
+        // ADD new
+        const created = await api.createEmployee(employeeData);
+        setEmployees(prev => [...prev, created]);
+      }
+    } catch (err) {
+      console.error("Failed to save employee", err);
     }
   };
 
@@ -308,6 +336,7 @@ function AuthenticatedApp({ onLogout }: { onLogout: () => void }) {
             assignments={assignments}
             onOpenAssignModal={handleOpenAssignModal}
             onReturnAsset={handleOpenReturnModal}
+            onCompleteRepair={handleCompleteRepair}
             onSelectEmployee={transitionToEmployeeRecord}
             onSelectAsset={transitionToAssetTimeline}
             onAddNewAsset={handleAddNewAsset}

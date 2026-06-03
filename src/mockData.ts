@@ -76,7 +76,7 @@ export const initialAssets: Asset[] = [
     id: "AST-003",
     serialNumber: "IPH-99201",
     category: "Phone",
-    status: "In Repair",
+    status: "InRepair",
     model: "iPhone 15 Pro Max 256GB",
     purchaseDate: "2024-11-20",
     warrantyExpiration: "2026-11-19",
@@ -126,7 +126,7 @@ export const initialAssignments: Assignment[] = [
     assetId: "AST-001", // MAC-10293
     checkoutDate: "2025-10-24",
     returnDate: null,
-    note: "Device deployed with standard engineering software image.",
+    notes: "Device deployed with standard engineering software image.",
     condition: "Excellent",
     handledBy: "TechAdmin"
   },
@@ -137,7 +137,7 @@ export const initialAssignments: Assignment[] = [
     assetId: "AST-004", // MAC-44291
     checkoutDate: "2026-04-14", // Checked out 45 days before "today" of May 29, 2026
     returnDate: null,
-    note: "Primary workstation",
+    notes: "Primary workstation",
     condition: "Good Condition",
     handledBy: "Sarah Connor"
   },
@@ -148,7 +148,7 @@ export const initialAssignments: Assignment[] = [
     assetId: "AST-005", // IPH-90122
     checkoutDate: "2026-05-17", // Checked out 12 days before May 29, 2026
     returnDate: null,
-    note: "Corporate line",
+    notes: "Corporate line",
     condition: "Good Condition",
     handledBy: "Sarah Connor"
   },
@@ -159,7 +159,7 @@ export const initialAssignments: Assignment[] = [
     assetId: "AST-006", // we can simulate iPad ID
     checkoutDate: "2024-02-10",
     returnDate: "2024-09-15",
-    note: "Returned on schedule",
+    notes: "Returned on schedule",
     condition: "Returned in perfect shape",
     handledBy: "TechAdmin"
   }
@@ -170,30 +170,30 @@ export const initialTimelineEvents: TimelineEvent[] = [
   {
     id: "EVT-001",
     assetId: "AST-001", // MAC-10293
-    type: "Checkout",
+    eventType: "Checkout",
     timestamp: "Oct 24, 2025 - 10:14 AM",
     title: "Asset checked out to John Doe by TechAdmin",
     actor: "TechAdmin",
-    targetName: "John Doe",
-    note: "Device deployed with standard engineering software image."
+    target: "John Doe",
+    notes: "Device deployed with standard engineering software image."
   },
   {
     id: "EVT-002",
     assetId: "AST-001", // MAC-10293
-    type: "Return",
+    eventType: "Return",
     timestamp: "Sep 12, 2025 - 02:30 PM",
     title: "Return to Inventory by Sarah Jenkins",
     actor: "Sarah Jenkins",
-    note: "Regular hardware upgrade cycle."
+    notes: "Regular hardware upgrade cycle."
   },
   {
     id: "EVT-003",
     assetId: "AST-001", // MAC-10293
-    type: "Repair",
+    eventType: "Repair",
     timestamp: "Aug 05, 2025 - 09:00 AM",
     title: "Sent for Repair",
     actor: "Hardware Lab",
-    note: "Screen flickering reported."
+    notes: "Screen flickering reported."
   }
 ];
 

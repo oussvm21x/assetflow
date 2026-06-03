@@ -1,4 +1,4 @@
-﻿using backend.DTOs;
+using backend.DTOs;
 using backend.Interfaces;
 using backend.Models;
 using backend.Services;
@@ -70,6 +70,24 @@ namespace backend.Controllers
             }
 
             return Ok(asset);
+        }
+
+        [HttpPost("{id}/repair/complete")]
+        public async Task<IActionResult> CompleteRepair(string id)
+        {
+            try
+            {
+                var asset = await service.CompleteRepairAsync(id);
+                if (asset == null)
+                {
+                    return NotFound();
+                }
+                return Ok(asset);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
     }
 }

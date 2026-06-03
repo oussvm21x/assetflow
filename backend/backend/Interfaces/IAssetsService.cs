@@ -1,4 +1,4 @@
-﻿using backend.DTOs;
+using backend.DTOs;
 using backend.Models;
 
 namespace backend.Interfaces
@@ -14,6 +14,8 @@ namespace backend.Interfaces
         Task<IEnumerable<Asset>> GetAvailableAssets();
 
         Task<Asset?> UpdateAssetAsync(string id, UpdateAssetsDto request); 
+
+        Task<Asset?> CompleteRepairAsync(string id);
 
 
     }

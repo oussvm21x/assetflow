@@ -10,7 +10,7 @@ export interface Employee {
 }
 
 export type AssetCategory = 'Laptop' | 'Phone' | 'Monitor' | 'Tablet';
-export type AssetStatus = 'Available' | 'Assigned' | 'In Repair';
+export type AssetStatus = 'Available' | 'Assigned' | 'InRepair';
 
 export interface Asset {
   id: string; // e.g. "AST-001" or "#001"
@@ -30,7 +30,7 @@ export interface Assignment {
   assetId: string;
   checkoutDate: string; // YYYY-MM-DD
   returnDate: string | null; // YYYY-MM-DD or null if currently active
-  note?: string;
+  notes?: string;
   condition?: string; // e.g., "Good Condition"
   handledBy?: string; // e.g. "TechAdmin", "Sarah Connor"
 }
@@ -38,10 +38,10 @@ export interface Assignment {
 export interface TimelineEvent {
   id: string;
   assetId: string;
-  type: 'Checkout' | 'Return' | 'Repair';
-  timestamp: string; // e.g. "Oct 24, 2025 - 10:14 AM"
+  eventType: 'Checkout' | 'Return' | 'Repair' | 'Status Change' | 'Note';
+  timestamp: string; // YYYY-MM-DD
   title: string;
-  actor: string;
-  targetName?: string;
-  note: string;
+  actor?: string;
+  target?: string; // name of employee etc
+  notes?: string;
 }
